@@ -36,6 +36,13 @@
       "when": 1797340802654,
       "tag": "0004_create_coaches",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797341241706,
+      "tag": "0005_limit_coach_table_access",
+      "breakpoints": true
     }
   ]
 }

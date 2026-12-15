@@ -87,8 +87,10 @@ export async function loadSchedule(requestedDate: string | undefined) {
   };
 }
 
+// The coaches table has no public access rule: visitors get the list only through this
+// function, which picks the columns the site shows.
 export async function loadCoaches() {
-  const { data, error } = await publicClient()
+  const { data, error } = await supabaseAdmin
     .from("coaches")
     .select("id, name, sport, schedule, phone, email")
     .order("sort_order")
