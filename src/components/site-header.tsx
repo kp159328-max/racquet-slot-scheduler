@@ -32,6 +32,23 @@ export function SiteHeader() {
           <span className="display-title truncate text-xl">{ARENA_NAME}</span>
         </Link>
 
+        <nav className="order-last flex w-full items-center gap-1 sm:order-none sm:ml-4 sm:w-auto">
+          <Link
+            to="/"
+            className={navLink}
+            activeProps={{ className: navLinkActive }}
+            activeOptions={{ exact: true, includeSearch: false }}
+          >
+            Book a court
+          </Link>
+          <Link to="/my-bookings" className={navLink} activeProps={{ className: navLinkActive }}>
+            My bookings
+          </Link>
+          <Link to="/admin" className={navLink} activeProps={{ className: navLinkActive }}>
+            Staff
+          </Link>
+        </nav>
+
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {auth.userId ? (
             <>
@@ -54,23 +71,6 @@ export function SiteHeader() {
             </Button>
           ) : null}
         </div>
-
-        <nav className="order-last flex w-full items-center gap-1 sm:order-none sm:ml-4 sm:w-auto">
-          <Link
-            to="/"
-            className={navLink}
-            activeProps={{ className: navLinkActive }}
-            activeOptions={{ exact: true, includeSearch: false }}
-          >
-            Book a court
-          </Link>
-          <Link to="/my-bookings" className={navLink} activeProps={{ className: navLinkActive }}>
-            My bookings
-          </Link>
-          <Link to="/admin" className={navLink} activeProps={{ className: navLinkActive }}>
-            Staff
-          </Link>
-        </nav>
       </div>
     </header>
   );

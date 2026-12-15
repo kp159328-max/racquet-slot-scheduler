@@ -403,7 +403,10 @@ function BookingDialog(props: { selection: Selection | null; date: string; onClo
                 value={playerName}
                 maxLength={80}
                 autoComplete="name"
-                onChange={(e) => setPlayerName(e.target.value)}
+                onChange={(e) => {
+                  setPlayerName(e.target.value);
+                  setErrors((prev) => ({ ...prev, playerName: "" }));
+                }}
                 aria-invalid={Boolean(errors["playerName"])}
               />
               {errors["playerName"] ? (
@@ -417,7 +420,10 @@ function BookingDialog(props: { selection: Selection | null; date: string; onClo
                 value={phone}
                 maxLength={30}
                 autoComplete="tel"
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setErrors((prev) => ({ ...prev, phone: "" }));
+                }}
                 aria-invalid={Boolean(errors["phone"])}
               />
               {errors["phone"] ? (
