@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getSession, setResponseHeader, updateSession } from "@tanstack/react-start/server";
 import type { z } from "zod";
 
@@ -20,7 +20,8 @@ import {
 
 const ADMIN_SESSION_MS = 1000 * 60 * 60 * 12;
 
-type ArenaSession = { deviceId?: string; adminUntil?: number };
+type ArenaSession = { adminUntil?: number };
+type UserClient = SupabaseClient<Database>;
 
 // Built per call: env is only readable inside a request on the server.
 function sessionConfig() {
@@ -67,7 +68,7 @@ export async function loadSchedule(requestedDate: string | undefined) {
   const sb = publicClient();
   const [courts, blocks, booked] = await Promise.all([
     sb.from("courts").select("id, name, sport, status").order("sort_order").order("name"),
-    sb.from("slot_blocks").select("court_id, start_hour, kind, note").eq("block_date", date),
+    sb.rpc("get_blocked_slots", { p_date: date }),
     sb.rpc("get_booked_slots", { p_date: date }),
   ]);
   const error = courts.error ?? blocks.error ?? booked.error;
@@ -85,9 +86,13 @@ export async function loadSchedule(requestedDate: string | undefined) {
   };
 }
 
-// ---------- Player bookings (tied to the device session, never to client input) ----------
+// ---------- Player bookings: run as the signed-in player, so access rules apply ----------
 
-export async function createBookingForDevice(input: BookingInput): Promise<ActionResult> {
+export async function createBookingForUser(
+  supabase: UserClient,
+  userId: string,
+  input: BookingInput,
+): Promise<ActionResult> {
   const now = arenaNow();
   if (!isBookableDate(input.date, now)) {
     return fail(`Bookings open up to ${MAX_DAYS_AHEAD} days ahead.`);
@@ -96,21 +101,14 @@ export async function createBookingForDevice(input: BookingInput): Promise<Actio
     return fail("That time has already passed. Please pick a later slot.");
   }
 
-  const session = await readSession();
-  let deviceId = session.deviceId;
-  if (!deviceId) {
-    deviceId = crypto.randomUUID();
-    await updateSession<ArenaSession>(sessionConfig(), { deviceId });
-  }
-
-  const { error } = await supabaseAdmin.from("bookings").insert({
+  const { error } = await supabase.from("bookings").insert({
     court_id: input.courtId,
     booking_date: input.date,
     start_hour: input.startHour,
     player_name: input.playerName,
     phone: input.phone,
     match_type: input.matchType,
-    device_id: deviceId,
+    user_id: userId,
   });
   if (!error) return { ok: true };
   if (error.code === "23505") {
@@ -119,6 +117,9 @@ export async function createBookingForDevice(input: BookingInput): Promise<Actio
   if (error.message.includes("SLOT_BLOCKED")) {
     return fail("That slot is reserved for coaching or maintenance.");
   }
+  if (error.message.includes("SLOT_PAST")) {
+    return fail("That time has already passed. Please pick a later slot.");
+  }
   if (error.message.includes("COURT_UNAVAILABLE") || error.code === "23503") {
     return fail("That court is not available right now.");
   }
@@ -126,19 +127,17 @@ export async function createBookingForDevice(input: BookingInput): Promise<Actio
   return fail("We couldn't save your booking. Please try again.");
 }
 
-export async function loadMyBookings() {
-  setResponseHeader("Cache-Control", "no-store");
+export async function loadMyBookings(supabase: UserClient, userId: string) {
   const now = arenaNow();
-  const { deviceId } = await readSession();
-  if (!deviceId) return [];
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await supabase
     .from("bookings")
     .select("id, booking_date, start_hour, match_type, player_name, phone, court:courts(name, sport)")
-    .eq("device_id", deviceId)
+    .eq("user_id", userId)
     .eq("status", "confirmed")
     .gte("booking_date", now.date)
     .order("booking_date")
     .order("start_hour")
+    .order("id")
     .limit(200);
   if (error) {
     console.error("loadMyBookings failed", error);
@@ -158,14 +157,16 @@ export async function loadMyBookings() {
     }));
 }
 
-export async function cancelBookingForDevice(id: string): Promise<ActionResult> {
-  const { deviceId } = await readSession();
-  if (!deviceId) return fail("We couldn't find that booking on this device.");
-  const { data, error } = await supabaseAdmin
+export async function cancelBookingForUser(
+  supabase: UserClient,
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  const { data, error } = await supabase
     .from("bookings")
     .update({ status: "cancelled", cancelled_at: new Date().toISOString() })
     .eq("id", id)
-    .eq("device_id", deviceId)
+    .eq("user_id", userId)
     .eq("status", "confirmed")
     .select("id");
   if (error) {
@@ -176,7 +177,7 @@ export async function cancelBookingForDevice(id: string): Promise<ActionResult> 
   return { ok: true };
 }
 
-// ---------- Admin & coach panel ----------
+// ---------- Admin & coach panel: staff are verified by the session cookie, then act with full access ----------
 
 async function sha256(value: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));

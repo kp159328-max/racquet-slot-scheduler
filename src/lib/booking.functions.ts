@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
 import { blockInputSchema, bookingInputSchema, courtInputSchema } from "./booking";
 import {
   adminAddBlock,
@@ -9,8 +11,8 @@ import {
   adminSetCourtMaintenance,
   adminSignIn,
   adminSignOut,
-  cancelBookingForDevice,
-  createBookingForDevice,
+  cancelBookingForUser,
+  createBookingForUser,
   loadAdminDashboard,
   loadMyBookings,
   loadSchedule,
@@ -23,16 +25,22 @@ export const getSchedule = createServerFn({ method: "GET" })
   .handler(async ({ data }) => loadSchedule(data.date));
 
 export const createBooking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => bookingInputSchema.parse(d))
-  .handler(async ({ data }) => createBookingForDevice(data));
+  .handler(async ({ data, context }) =>
+    createBookingForUser(context.supabase, context.userId, data),
+  );
 
-export const getMyBookings = createServerFn({ method: "GET" }).handler(async () =>
-  loadMyBookings(),
-);
+export const getMyBookings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => loadMyBookings(context.supabase, context.userId));
 
 export const cancelBooking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => idSchema.parse(d))
-  .handler(async ({ data }) => cancelBookingForDevice(data.id));
+  .handler(async ({ data, context }) =>
+    cancelBookingForUser(context.supabase, context.userId, data.id),
+  );
 
 export const staffSignIn = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ password: z.string().min(1).max(200) }).parse(d))

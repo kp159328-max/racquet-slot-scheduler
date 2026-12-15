@@ -27,6 +27,7 @@ export type Database = {
           player_name: string
           start_hour: number
           status: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -34,13 +35,14 @@ export type Database = {
           cancelled_at?: string | null
           court_id: string
           created_at?: string
-          device_id: string
+          device_id?: string
           id?: string
           match_type: string
           phone: string
           player_name: string
           start_hour: number
           status?: string
+          user_id?: string | null
         }
         Update: {
           booking_date?: string
@@ -54,6 +56,7 @@ export type Database = {
           player_name?: string
           start_hour?: number
           status?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -137,6 +140,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_blocked_slots: {
+        Args: { p_date: string }
+        Returns: {
+          court_id: string
+          kind: string
+          start_hour: number
+        }[]
+      }
       get_booked_slots: {
         Args: { p_date: string }
         Returns: {
