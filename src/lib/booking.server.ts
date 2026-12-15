@@ -14,6 +14,7 @@ import {
   MAX_DAYS_AHEAD,
   type ActionResult,
   type BookingInput,
+  type CoachInput,
   type blockInputSchema,
   type courtInputSchema,
 } from "./booking";
@@ -84,6 +85,22 @@ export async function loadSchedule(requestedDate: string | undefined) {
     blocks: blocks.data ?? [],
     booked: booked.data ?? [],
   };
+}
+
+export async function loadCoaches() {
+  const { data, error } = await publicClient()
+    .from("coaches")
+    .select("id, name, sport, schedule, phone, email")
+    .order("sort_order")
+    .order("name")
+    .order("id")
+    .limit(100);
+  if (error) {
+    // Shown in the footer of every page, so a failure here must not take the site down.
+    console.error("loadCoaches failed", error);
+    return [];
+  }
+  return data ?? [];
 }
 
 // ---------- Player bookings: run as the signed-in player, so access rules apply ----------
@@ -299,4 +316,43 @@ export async function adminRemoveBlock(id: string): Promise<ActionResult> {
   if (!error) return { ok: true };
   console.error("adminRemoveBlock failed", error);
   return fail("We couldn't remove that block. Please try again.");
+}
+
+export async function adminSaveCoach(input: CoachInput): Promise<ActionResult> {
+  if (!(await isAdmin())) return fail(NOT_SIGNED_IN);
+  const values = {
+    name: input.name,
+    sport: input.sport,
+    schedule: input.schedule,
+    phone: input.phone,
+    email: input.email,
+  };
+  if (input.id) {
+    const { data, error } = await supabaseAdmin
+      .from("coaches")
+      .update(values)
+      .eq("id", input.id)
+      .select("id");
+    if (!error && data && data.length > 0) return { ok: true };
+    if (error) console.error("adminSaveCoach failed", error);
+    return fail("We couldn't save that coach. Please try again.");
+  }
+  const last = await supabaseAdmin
+    .from("coaches")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  const sortOrder = (last.data?.[0]?.sort_order ?? 0) + 10;
+  const { error } = await supabaseAdmin.from("coaches").insert({ ...values, sort_order: sortOrder });
+  if (!error) return { ok: true };
+  console.error("adminSaveCoach failed", error);
+  return fail("We couldn't add that coach. Please try again.");
+}
+
+export async function adminDeleteCoach(id: string): Promise<ActionResult> {
+  if (!(await isAdmin())) return fail(NOT_SIGNED_IN);
+  const { error } = await supabaseAdmin.from("coaches").delete().eq("id", id);
+  if (!error) return { ok: true };
+  console.error("adminDeleteCoach failed", error);
+  return fail("We couldn't remove that coach. Please try again.");
 }

@@ -78,3 +78,24 @@ describe("arena clock", () => {
     expect(isUpcoming("2026-12-16", 6, now)).toBe(true);
   });
 });
+
+describe("coach details", () => {
+  const coach = {
+    name: "Coach Rajesh Sharma",
+    sport: "badminton",
+    schedule: "Mon–Sat, 6 AM – 10 AM",
+    phone: "+91 98765 00001",
+    email: "badminton.coach@college.edu",
+  };
+  it("accepts a coach with name, sport, phone and email", async () => {
+    const { coachInputSchema } = await import("@/lib/booking");
+    expect(coachInputSchema.safeParse(coach).success).toBe(true);
+    expect(coachInputSchema.safeParse({ ...coach, phone: "", email: "" }).success).toBe(true);
+  });
+  it("rejects a coach without a name, with an unknown sport or a broken email", async () => {
+    const { coachInputSchema } = await import("@/lib/booking");
+    expect(coachInputSchema.safeParse({ ...coach, name: "" }).success).toBe(false);
+    expect(coachInputSchema.safeParse({ ...coach, sport: "cricket" }).success).toBe(false);
+    expect(coachInputSchema.safeParse({ ...coach, email: "not-an-email" }).success).toBe(false);
+  });
+});

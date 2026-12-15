@@ -39,3 +39,4 @@ use the editor.
 - "Today" and "now" always come from the server in the arena's time zone and are passed to the client in loader data; dates and hours are formatted by the helpers in `booking.ts`, never with `Intl`/`toLocale*` in components. Why: avoids hydration mismatches and wrong days for visitors in other time zones.
 - One auth listener only, in `src/routes/__root.tsx`; components read `useAuth()` from `src/hooks/use-auth.tsx`. Signed-in pages go under `src/routes/_authenticated/`.
 - `bookings.device_id` is deprecated and unused; do not wire it back in.
+- Arena rules live in `src/lib/arena-info.ts`; coaches live in the `coaches` table (public read, staff-only writes), loaded once by the root route loader for the footer. Why: staff edit coaches from the panel without a code change.

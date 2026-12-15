@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -21,6 +21,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   blockInputSchema,
   CLOSE_HOUR,
+  coachInputSchema,
   courtInputSchema,
   formatDate,
   formatHour,
@@ -30,11 +31,13 @@ import {
   sportLabel,
   type ActionResult,
 } from "@/lib/booking";
-import { adminDashboardQueryOptions } from "@/lib/booking-queries";
+import { adminDashboardQueryOptions, coachesQueryOptions } from "@/lib/booking-queries";
 import {
   addBlock,
   addCourt,
+  deleteCoach,
   removeBlock,
+  saveCoach,
   setCourtMaintenance,
   staffSignIn,
   staffSignOut,
@@ -68,16 +71,18 @@ function useStaffAction<TInput>(
   return useMutation({
     mutationFn: (data: TInput) => action({ data }),
     onSuccess: async (result) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] }),
-        queryClient.invalidateQueries({ queryKey: ["schedule"] }),
-      ]);
+      // Reset the form before the lists refresh, so a quick next action is not wiped.
       if (result.ok) {
         toast.success(successMessage);
         onDone?.();
       } else {
         toast.error(result.error);
       }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["schedule"] }),
+        queryClient.invalidateQueries({ queryKey: ["coaches"] }),
+      ]);
     },
     onError: () => toast.error("Something went wrong. Please try again."),
   });
@@ -190,6 +195,7 @@ function Dashboard(props: { today: string; courts: Court[]; blocks: Block[] }) {
         <BlockForm today={props.today} courts={props.courts} />
       </div>
       <BlocksCard courts={props.courts} blocks={props.blocks} />
+      <CoachesCard />
     </div>
   );
 }
@@ -474,6 +480,163 @@ function BlocksCard({ courts, blocks }: { courts: Court[]; blocks: Block[] }) {
           ))}
         </ul>
       )}
+    </Card>
+  );
+}
+
+const EMPTY_COACH = { name: "", sport: "badminton", schedule: "", phone: "", email: "" };
+
+function CoachesCard() {
+  const { data: coaches } = useSuspenseQuery(coachesQueryOptions);
+  const save = useServerFn(saveCoach);
+  const remove = useServerFn(deleteCoach);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState(EMPTY_COACH);
+  const [error, setError] = useState<string | null>(null);
+
+  const reset = () => {
+    setEditingId(null);
+    setForm(EMPTY_COACH);
+    setError(null);
+  };
+  const saveMutation = useStaffAction(save, "Coach saved", reset);
+  const removeMutation = useStaffAction(remove, "Coach removed", reset);
+  const set = (field: keyof typeof EMPTY_COACH) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+
+  return (
+    <Card
+      title="Coaches"
+      description="These details appear on the Coaching & Rules page and at the bottom of every page."
+    >
+      <ul className="divide-y">
+        {coaches.map((coach) => (
+          <li key={coach.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+            <div className="min-w-0">
+              <p className="truncate font-semibold">
+                {coach.name} · {sportLabel(coach.sport)}
+              </p>
+              <p className="truncate text-sm text-muted-foreground">
+                {[coach.schedule, coach.phone, coach.email].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Edit ${coach.name}`}
+                onClick={() => {
+                  setEditingId(coach.id);
+                  setError(null);
+                  setForm({
+                    name: coach.name,
+                    sport: coach.sport,
+                    schedule: coach.schedule,
+                    phone: coach.phone,
+                    email: coach.email,
+                  });
+                }}
+              >
+                <Pencil />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Remove ${coach.name}`}
+                disabled={removeMutation.isPending}
+                onClick={() => removeMutation.mutate({ id: coach.id })}
+              >
+                <Trash2 />
+              </Button>
+            </div>
+          </li>
+        ))}
+        {coaches.length === 0 ? (
+          <li className="py-3 text-sm text-muted-foreground">No coaches added yet.</li>
+        ) : null}
+      </ul>
+
+      <form
+        className="mt-5 space-y-3 border-t pt-5"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          const parsed = coachInputSchema.safeParse(editingId ? { ...form, id: editingId } : form);
+          if (!parsed.success) {
+            setError(parsed.error.issues[0]?.message ?? "Check the coach details");
+            return;
+          }
+          setError(null);
+          saveMutation.mutate(parsed.data);
+        }}
+      >
+        <h3 className="font-semibold">{editingId ? "Edit coach" : "Add a coach"}</h3>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="coach-name">Coach name</Label>
+            <Input id="coach-name" value={form.name} maxLength={80} onChange={set("name")} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="coach-sport">Coach's sport</Label>
+            <Select
+              value={form.sport}
+              onValueChange={(v) => setForm((prev) => ({ ...prev, sport: v }))}
+            >
+              <SelectTrigger id="coach-sport">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SPORTS.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="coach-schedule">Days and hours</Label>
+            <Input
+              id="coach-schedule"
+              value={form.schedule}
+              maxLength={80}
+              placeholder="Mon–Sat, 6 AM – 10 AM"
+              onChange={set("schedule")}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="coach-phone">Coach phone</Label>
+            <Input
+              id="coach-phone"
+              type="tel"
+              value={form.phone}
+              maxLength={30}
+              onChange={set("phone")}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="coach-email">Coach email</Label>
+            <Input
+              id="coach-email"
+              type="email"
+              value={form.email}
+              maxLength={255}
+              onChange={set("email")}
+            />
+          </div>
+        </div>
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        <div className="flex gap-2">
+          <Button type="submit" disabled={saveMutation.isPending}>
+            {saveMutation.isPending ? "Saving…" : editingId ? "Save changes" : "Add coach"}
+          </Button>
+          {editingId ? (
+            <Button type="button" variant="outline" onClick={reset}>
+              Cancel
+            </Button>
+          ) : null}
+        </div>
+      </form>
     </Card>
   );
 }

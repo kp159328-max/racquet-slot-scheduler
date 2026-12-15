@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BookRouteImport } from './routes/book'
+import { Route as CoachingRulesRouteImport } from './routes/coaching-rules'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedMyBookingsRouteImport } from './routes/_authenticated/my-bookings'
 
@@ -35,6 +37,16 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BookRoute = BookRouteImport.update({
+  id: '/book',
+  path: '/book',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CoachingRulesRoute = CoachingRulesRouteImport.update({
+  id: '/coaching-rules',
+  path: '/coaching-rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -50,6 +62,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/book': typeof BookRoute
+  '/coaching-rules': typeof CoachingRulesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/my-bookings': typeof AuthenticatedMyBookingsRoute
 }
@@ -57,6 +71,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/book': typeof BookRoute
+  '/coaching-rules': typeof CoachingRulesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/my-bookings': typeof AuthenticatedMyBookingsRoute
 }
@@ -66,20 +82,38 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/book': typeof BookRoute
+  '/coaching-rules': typeof CoachingRulesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/my-bookings': typeof AuthenticatedMyBookingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/auth' | '/reset-password' | '/my-bookings'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/book'
+    | '/coaching-rules'
+    | '/reset-password'
+    | '/my-bookings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/auth' | '/reset-password' | '/my-bookings'
+  to:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/book'
+    | '/coaching-rules'
+    | '/reset-password'
+    | '/my-bookings'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/admin'
     | '/auth'
+    | '/book'
+    | '/coaching-rules'
     | '/reset-password'
     | '/_authenticated/my-bookings'
   fileRoutesById: FileRoutesById
@@ -89,6 +123,8 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
+  BookRoute: typeof BookRoute
+  CoachingRulesRoute: typeof CoachingRulesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
@@ -120,6 +156,20 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/book': {
+      id: '/book'
+      path: '/book'
+      fullPath: '/book'
+      preLoaderRoute: typeof BookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coaching-rules': {
+      id: '/coaching-rules'
+      path: '/coaching-rules'
+      fullPath: '/coaching-rules'
+      preLoaderRoute: typeof CoachingRulesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -155,6 +205,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
+  BookRoute: BookRoute,
+  CoachingRulesRoute: CoachingRulesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport

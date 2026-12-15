@@ -68,6 +68,40 @@ export type Database = {
           },
         ]
       }
+      coaches: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+          phone: string
+          schedule: string
+          sort_order: number
+          sport: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string
+          id?: string
+          name: string
+          phone?: string
+          schedule?: string
+          sort_order?: number
+          sport: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+          schedule?: string
+          sort_order?: number
+          sport?: string
+        }
+        Relationships: []
+      }
       courts: {
         Row: {
           created_at: string

@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { getAdminDashboard, getMyBookings, getSchedule } from "./booking.functions";
+import { getAdminDashboard, getCoaches, getMyBookings, getSchedule } from "./booking.functions";
 
 export const scheduleQueryOptions = (date: string | undefined) =>
   queryOptions({
@@ -17,4 +17,10 @@ export const myBookingsQueryOptions = queryOptions({
 export const adminDashboardQueryOptions = queryOptions({
   queryKey: ["admin-dashboard"],
   queryFn: () => getAdminDashboard(),
+});
+
+export const coachesQueryOptions = queryOptions({
+  queryKey: ["coaches"],
+  queryFn: () => getCoaches(),
+  staleTime: 60_000,
 });

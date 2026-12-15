@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ARENA_NAME } from "@/lib/booking";
 
 const navLink =
-  "rounded-full px-3 py-1.5 text-sm font-medium text-arena-muted transition-colors hover:text-arena-foreground";
+  "shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium text-arena-muted transition-colors hover:text-arena-foreground";
 const navLinkActive = "bg-arena-foreground/12 text-arena-foreground";
 
 export function SiteHeader() {
@@ -32,20 +32,34 @@ export function SiteHeader() {
           <span className="display-title truncate text-xl">{ARENA_NAME}</span>
         </Link>
 
-        <nav className="order-last flex w-full items-center gap-1 sm:order-none sm:ml-4 sm:w-auto">
+        <nav
+          aria-label="Main"
+          className="order-last flex w-full flex-wrap items-center gap-1 lg:order-none lg:ml-4 lg:w-auto"
+        >
           <Link
             to="/"
             className={navLink}
             activeProps={{ className: navLinkActive }}
-            activeOptions={{ exact: true, includeSearch: false }}
+            activeOptions={{ exact: true }}
           >
-            Book a court
+            Home
+          </Link>
+          <Link
+            to="/book"
+            className={navLink}
+            activeProps={{ className: navLinkActive }}
+            activeOptions={{ includeSearch: false }}
+          >
+            Book Court
+          </Link>
+          <Link to="/coaching-rules" className={navLink} activeProps={{ className: navLinkActive }}>
+            Coaching &amp; Rules
           </Link>
           <Link to="/my-bookings" className={navLink} activeProps={{ className: navLinkActive }}>
-            My bookings
+            My Bookings
           </Link>
           <Link to="/admin" className={navLink} activeProps={{ className: navLinkActive }}>
-            Staff
+            Staff Login
           </Link>
         </nav>
 

@@ -178,3 +178,21 @@ export const blockInputSchema = z
     note: z.string().trim().max(120, "Note must be under 120 characters"),
   })
   .refine((v) => v.endHour > v.startHour, { message: "End time must be after the start time" });
+
+export const coachInputSchema = z.object({
+  id: z.uuid().optional(),
+  name: z.string().trim().min(2, "Enter the coach's name").max(80, "Name must be under 80 characters"),
+  sport: z.enum(["badminton", "table_tennis", "tennis"]),
+  schedule: z.string().trim().max(80, "Days and hours must be under 80 characters"),
+  phone: z
+    .string()
+    .trim()
+    .max(30, "Phone must be under 30 characters")
+    .regex(/^[0-9+\-\s()]*$/, "Use only numbers, spaces and + - ( )"),
+  email: z
+    .string()
+    .trim()
+    .max(255, "Email must be under 255 characters")
+    .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address"),
+});
+export type CoachInput = z.infer<typeof coachInputSchema>;

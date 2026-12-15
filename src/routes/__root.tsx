@@ -10,12 +10,14 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthContext, signedOut, type AuthState } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
+import { coachesQueryOptions } from "../lib/booking-queries";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -79,6 +81,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // The footer on every page lists the coaches.
+  loader: ({ context }) => context.queryClient.ensureQueryData(coachesQueryOptions),
   head: () => ({
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
@@ -162,9 +166,7 @@ function RootComponent() {
           <div className="flex-1">
             <Outlet />
           </div>
-          <footer className="border-t py-6 text-center text-sm text-muted-foreground">
-            Rallypoint Arena · Open daily 6:00 AM – 10:00 PM
-          </footer>
+          <SiteFooter />
         </div>
         <Toaster richColors position="top-center" />
       </AuthContext.Provider>

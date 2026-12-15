@@ -74,7 +74,7 @@ function AuthPage() {
 
   // Once a session exists (just signed in, or already signed in), leave this page.
   useEffect(() => {
-    if (auth.userId) router.history.replace(search.redirect ?? "/");
+    if (auth.userId) router.history.replace(search.redirect ?? "/book");
   }, [auth.userId, router, search.redirect]);
 
   function switchMode(next: Mode) {

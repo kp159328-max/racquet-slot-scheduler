@@ -3,17 +3,25 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-import { blockInputSchema, bookingInputSchema, courtInputSchema } from "./booking";
+import {
+  blockInputSchema,
+  bookingInputSchema,
+  coachInputSchema,
+  courtInputSchema,
+} from "./booking";
 import {
   adminAddBlock,
   adminAddCourt,
+  adminDeleteCoach,
   adminRemoveBlock,
+  adminSaveCoach,
   adminSetCourtMaintenance,
   adminSignIn,
   adminSignOut,
   cancelBookingForUser,
   createBookingForUser,
   loadAdminDashboard,
+  loadCoaches,
   loadMyBookings,
   loadSchedule,
 } from "./booking.server";
@@ -67,3 +75,13 @@ export const addBlock = createServerFn({ method: "POST" })
 export const removeBlock = createServerFn({ method: "POST" })
   .inputValidator((d) => idSchema.parse(d))
   .handler(async ({ data }) => adminRemoveBlock(data.id));
+
+export const getCoaches = createServerFn({ method: "GET" }).handler(async () => loadCoaches());
+
+export const saveCoach = createServerFn({ method: "POST" })
+  .inputValidator((d) => coachInputSchema.parse(d))
+  .handler(async ({ data }) => adminSaveCoach(data));
+
+export const deleteCoach = createServerFn({ method: "POST" })
+  .inputValidator((d) => idSchema.parse(d))
+  .handler(async ({ data }) => adminDeleteCoach(data.id));

@@ -29,6 +29,13 @@
       "when": 1797340267401,
       "tag": "0003_booking_check_reads_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797340802654,
+      "tag": "0004_create_coaches",
+      "breakpoints": true
     }
   ]
 }

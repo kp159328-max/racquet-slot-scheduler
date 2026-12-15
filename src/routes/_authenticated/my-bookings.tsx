@@ -69,7 +69,7 @@ function MyBookings() {
             <h2 className="display-title text-2xl">No upcoming bookings</h2>
             <p className="mt-2 text-muted-foreground">Reserve a court and it will show up here.</p>
             <Button asChild className="mt-5">
-              <Link to="/">Book a court</Link>
+              <Link to="/book">Book a court</Link>
             </Button>
           </div>
         ) : (
