@@ -30,3 +30,17 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+# Racquet Slot Scheduler
+
+Sports Court Booking Web App for Badminton, Table Tennis, and Lawn Tennis courts.
+
+## Features
+- Visual Slot Grid (6:00 AM to 10:00 PM) with Available, Booked, and Coaching/Maintenance states
+- Instant Booking Modal (Singles / Doubles, double-booking prevention)
+- My Bookings Page (view & cancel upcoming reservations)
+- Admin & Coach Dashboard (add courts, block slots, mark maintenance)
+
+## Local Setup
+npm install
+npm run dev
